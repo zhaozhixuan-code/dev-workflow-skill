@@ -1,4 +1,4 @@
 interface:
   display_name: "Dev Workflow Skill"
-  short_description: "Evidence-driven engineering workflow, docs/table rules, and Codex CLI orchestration"
-  default_prompt: "Use $dev-workflow-skill to handle this task: confirm scope first, follow guardrails, evidence and comment rules, and dispatch to Codex CLI only when appropriate."
+  short_description: "Evidence-driven engineering workflow, docs/table rules, and multi-CLI agent orchestration"
+  default_prompt: "Use $dev-workflow-skill to handle this task: confirm scope first, follow guardrails, evidence and comment rules, and delegate to a CLI worker (priority: Codex CLI; also Claude Code, Pi Agent, Kiro CLI) only when appropriate."

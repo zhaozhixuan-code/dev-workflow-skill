@@ -3,8 +3,8 @@
 A distilled, open-source engineering workflow skill for AI coding agents (Antigravity / Gemini / Codex), merging three practical workflows into one cohesive package:
 
 1. **Core Engineering Guardrails** — Scope discipline, evidence-driven debugging, complexity control, business-focused code comments, clean Git delivery, and strict documentation/spreadsheet conventions.
-2. **One-Shot Codex CLI Worker** — Windows-safe `codex exec` delegation loop with explicit sandbox control, diff verification, and rework cycles.
-3. **OpenSpec + Codex Persistent Orchestration** — Resumable Codex threads bound to `openspec/changes/<change-id>/` task nodes and tracked in SQLite (`scripts/orchestrator.py`).
+2. **One-Shot Multi-CLI Worker Delegation** — Prioritizes **Codex CLI** by default, while also supporting **Claude Code**, **Pi Agent**, and **Kiro CLI** with explicit safety checks, diff verification, and rework cycles.
+3. **OpenSpec + Persistent Session Orchestration** — Resumable sessions bound to `openspec/changes/<change-id>/` task nodes and tracked in SQLite (`scripts/orchestrator.py`, currently automated for Codex CLI and sharing a common contract across other worker CLIs).
 
 ## Repository Structure
 
@@ -17,7 +17,7 @@ dev-workflow-skill/
 │   ├── doc-and-table-rules.md             # Tracking docs, handoff specs & spreadsheet rules
 │   ├── issue-list-and-cross-client.md     # Issue scan tables, cross-client audits & releases
 │   ├── debugging-and-code-quality.md      # Root-cause tracing, comments, verification & worktrees
-│   ├── codex-prompt-contract.md           # Orchestrator -> Codex JSON output contract
+│   ├── codex-prompt-contract.md           # Orchestrator -> Worker CLI JSON output contract
 │   └── sqlite-schema.md                   # SQLite middleware tables & read-only views
 └── scripts/
     ├── orchestrator.py                    # OpenSpec + Codex orchestration CLI

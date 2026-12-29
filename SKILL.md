@@ -3,16 +3,17 @@ name: dev-workflow-skill
 description: >-
   Distilled engineering workflow combining strict development guardrails,
   evidence-driven debugging, documentation and spreadsheet rules, Git delivery,
-  Codex CLI worker delegation, and OpenSpec + SQLite persistent Codex
-  orchestration. Use for code investigation, feature implementation, bug fixes,
-  code review, repro plans, tracking docs, issue lists, handoff specs, Git
-  delivery, or dispatching coding tasks to Codex CLI. Do not use for unrelated
-  casual Q&A or general writing.
+  CLI worker delegation (priority: Codex CLI, also supports Claude Code, Pi
+  Agent, Kiro CLI), and OpenSpec + SQLite persistent orchestration. Use for
+  code investigation, feature implementation, bug fixes, code review, repro
+  plans, tracking docs, issue lists, handoff specs, Git delivery, or dispatching
+  coding tasks to external CLI agents. Do not use for unrelated casual Q&A or
+  general writing.
 ---
 
 # Dev Workflow Skill
 
-Unified personal development workflow covering **rules & guardrails**, **documentation & quality standards**, and **two Codex CLI delegation modes** (one-shot worker & OpenSpec persistent orchestration). Current user instructions always override defaults here; never carry old permissions into new requests.
+Unified personal development workflow covering **rules & guardrails**, **documentation & quality standards**, and **two external CLI agent delegation modes** (one-shot worker & OpenSpec persistent orchestration). **Codex CLI is the highest-priority worker by default**, not the only option — **Claude Code**, **Pi Agent**, **Kiro CLI**, or another user-specified CLI agent can all be used interchangeably. Current user instructions always override defaults here; never carry old permissions into new requests.
 
 ## Core Guardrails
 
@@ -48,7 +49,7 @@ Load only the reference needed for the current task:
 - **Tracking docs, handoff specs, Excel & online tables**: [references/doc-and-table-rules.md](./references/doc-and-table-rules.md)
 - **Issue lists, cross-client audits, date filters & releases**: [references/issue-list-and-cross-client.md](./references/issue-list-and-cross-client.md)
 - **Debugging, complexity control, comments, verification & worktrees**: [references/debugging-and-code-quality.md](./references/debugging-and-code-quality.md)
-- **OpenSpec -> Codex prompt & JSON output contract**: [references/codex-prompt-contract.md](./references/codex-prompt-contract.md)
+- **OpenSpec -> Worker CLI prompt & JSON output contract**: [references/codex-prompt-contract.md](./references/codex-prompt-contract.md)
 - **SQLite orchestration middleware schema & views**: [references/sqlite-schema.md](./references/sqlite-schema.md)
 
 ## Execution Modes
@@ -56,30 +57,38 @@ Load only the reference needed for the current task:
 ### Mode A: Direct Execution
 Use for investigation, reviews, docs, small/targeted code edits, and Git delivery. Follow the guardrails above and the relevant reference file.
 
-### Mode B: One-Shot Codex CLI Worker (`codex exec`)
-Use when the user asks to delegate coding, batch edits, refactoring, or scripts directly to Codex CLI as an autonomous worker.
+### Mode B: One-Shot CLI Worker Delegation (Multi-Agent)
+Use when the user asks to delegate coding, batch edits, refactoring, or scripts to an external CLI coding agent as an autonomous worker.
 
-- **Role split**: Codex executes implementation; the orchestrator (you) decomposes tasks, verifies `git diff` / files / allowed tests, and reports verified facts (never parrot Codex self-reports unverified).
-- **Windows stdin rule (critical)**: Always close stdin, otherwise `codex exec` hangs at `Reading additional input from stdin...`:
-  ```powershell
-  cmd /c "codex exec --skip-git-repo-check ""<prompt>"" < NUL 2>&1"
-  ```
-- **Flags & safety**:
-  - Default Codex sandbox may be `read-only`; add `--sandbox workspace-write` (or `-s workspace-write`) and `-C <workdir>` when file writes are needed. Avoid `danger-full-access`.
-  - Pass repo rules (e.g., Maven ban, branch rules, scope limits) explicitly in the prompt.
-  - For long prompts, write to a file and redirect: `cmd /c "codex exec - < prompt.txt"`.
-  - Run long tasks asynchronously without buffering pipes (avoid `| Select-Object -Last`). Use `--output-last-message <file>` or `--json` for inspection.
+- **Worker selection & priority** (unless the user explicitly names one):
+  1. **Codex CLI** (`codex`) — highest priority / default when available and healthy.
+  2. **Claude Code** (`claude`) — fallback or parallel alternative.
+  3. **Pi Agent** (`pi`) — fallback or parallel alternative.
+  4. **Kiro CLI** (`kiro-cli` / `kiro`) — fallback or parallel alternative.
+  - Check local availability before dispatching; if the user specifies a worker or higher-priority worker is unavailable/quota-limited/fails to run, switch cleanly to the next available CLI and note which worker executed each subtask.
+- **Role split**: The worker CLI executes implementation; the orchestrator (you) decomposes tasks, verifies `git diff` / files / allowed tests, and reports verified facts (never parrot worker self-reports unverified).
+- **Invocation & safety rules**:
+  - **Codex CLI (Windows stdin rule)**: Always close stdin, otherwise `codex exec` hangs at `Reading additional input from stdin...`:
+    ```powershell
+    cmd /c "codex exec --skip-git-repo-check ""<prompt>"" < NUL 2>&1"
+    ```
+    Default Codex sandbox may be `read-only`; add `--sandbox workspace-write` (or `-s workspace-write`) and `-C <workdir>` when file writes are needed. Avoid `danger-full-access`. For long prompts, redirect from a file (`cmd /c "codex exec - < prompt.txt"`). Use `--output-last-message <file>` or `--json` for inspection.
+  - **Claude Code / Pi Agent / Kiro CLI**: Confirm the installed binary name and non-interactive/print/approval flags via `<cli> --help` in the current environment before dispatching (do not assume undocumented flags). Close stdin or feed the prompt from a file for long prompts, pin the target working directory, and use the least-permissive write/sandbox mode allowed for the task.
+  - Pass repo rules (e.g., Maven ban, branch rules, scope limits) explicitly in every worker prompt.
+  - Run long tasks asynchronously without buffering pipes (avoid `| Select-Object -Last`).
 - **5-step loop**:
   1. Decompose into clear, verifiable subtasks (goal, file scope, acceptance, prohibitions).
-  2. Dispatch via `codex exec` (parallelize only non-conflicting tasks).
+  2. Select the worker (explicit user choice > priority order above) and dispatch (parallelize only non-conflicting tasks).
   3. Inspect actual diff, files, and allowed verification results yourself.
-  4. Send targeted follow-up fixes if criteria are not met (with a sensible retry cap; escalate honestly if blocked).
-  5. Deliver final summary: task breakdown, changes, verification, rework notes, and remaining risks.
+  4. Send targeted follow-up fixes to the same worker (or fall back to another available CLI if blocked/quota-limited) with a sensible retry cap; escalate honestly if still blocked.
+  5. Deliver final summary: task breakdown, worker used per task, changes, verification, rework notes, and remaining risks.
 
-### Mode C: OpenSpec + Codex Persistent Orchestration
-Use for multi-step changes that need persistent resumable Codex threads, OpenSpec task tracking (`openspec/changes/<change-id>/`), and SQLite audit logs.
+### Mode C: OpenSpec + Persistent Session Orchestration
+Use for multi-step changes that need persistent resumable sessions, OpenSpec task tracking (`openspec/changes/<change-id>/`), and SQLite audit logs.
 
 Script: [scripts/orchestrator.py](./scripts/orchestrator.py)
+
+> The bundled `scripts/orchestrator.py` currently automates the **Codex CLI** backend (highest-priority persistent runner). When delegating to **Claude Code**, **Pi Agent**, or **Kiro CLI**, reuse the same OpenSpec `proposal.md` / `design.md` / `tasks.md` layout and [prompt/JSON output contract](./references/codex-prompt-contract.md) via Mode B (or add a backend adapter if needed).
 
 Configuration via environment variables (all optional):
 - `OPENSPEC_CODEX_DB`: override SQLite path (default `~/.gemini/codex-orchestrator/orchestrator.db`)

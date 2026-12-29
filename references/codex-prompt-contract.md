@@ -1,10 +1,12 @@
-# Orchestrator -> Codex 控制契约
+# Orchestrator -> Worker CLI 控制契约
+
+本契约适用于所有外部执行器 CLI：**Codex CLI 默认优先级最高**，同样可用于 **Claude Code**、**Pi Agent**、**Kiro CLI** 等执行器。`scripts/orchestrator.py` 目前内置 Codex CLI 自动化调用适配器；使用其他 CLI 派发时沿用相同的角色边界与输出 JSON 格式。
 
 ## 角色边界
 
-1. **Orchestrator（总调度，如 Antigravity / Gemini）** 拥有方案决策权、任务拆解权、阻塞协调权和节点验收权。
-2. **Codex（执行器）** 只负责按 OpenSpec 文档和本轮指令落地代码、执行允许范围内的定向验证，并自行处理 Codex 内部的写冲突调度。
-3. **禁止反向调度**：提示词中明确禁止 Codex 要求总调度进行代码审查、禁止 Codex 擅自更改总方案或跨出指定 `task_scope`。
+1. **Orchestrator（总调度，如 Antigravity / Gemini）** 拥有方案决策权、任务拆解权、执行器选择/切换权、阻塞协调权和节点验收权。
+2. **Worker CLI（执行器：Codex CLI 优先，亦可为 Claude Code / Pi Agent / Kiro CLI）** 只负责按 OpenSpec 文档和本轮指令落地代码、执行允许范围内的定向验证，并自行处理内部写冲突调度。
+3. **禁止反向调度**：提示词中明确禁止执行器要求总调度进行代码审查、禁止擅自更改总方案或跨出指定 `task_scope`。
 
 ## 下发提示词结构
 
